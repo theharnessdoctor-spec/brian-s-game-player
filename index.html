@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Brian's Game — Player</title>
+    <style>
+      :root {
+        --bg: #f4f6f3;
+        --surface: #ffffff;
+        --surface-2: #e9efe9;
+        --text: #182118;
+        --muted: #5a685a;
+        --border: #ccd6cc;
+        --accent: #1c6b38;
+        --accent-strong: #14522a;
+        --accent-soft: #e2f1e5;
+        --gold: #b07d10;
+        --gold-soft: #faf0d2;
+        --red: #c1271e;
+        --card-face: #fffef9;
+        --card-ink: #1c1c1c;
+        --shadow: 0 1px 3px rgba(20, 40, 25, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f150f;
+          --surface: #1a221a;
+          --surface-2: #232d23;
+          --text: #edf3ed;
+          --muted: #a3b5a3;
+          --border: #354435;
+          --accent: #35a35c;
+          --accent-strong: #2b8a4c;
+          --accent-soft: #1d3325;
+          --gold: #e0aa2e;
+          --gold-soft: #3a2f10;
+          --red: #e0483d;
+          --card-face: #fffef9;
+          --card-ink: #1c1c1c;
+          --shadow: 0 1px 3px rgba(0, 0, 0, .5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-system, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.45;
+      }
+      .wrap { max-width: 30rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+      h1, h2 { font-family: Georgia, "Times New Roman", serif; margin: 0; line-height: 1.2; }
+      h1 { font-size: 1.55rem; }
+      h2 { font-size: 1.2rem; }
+      .hidden { display: none !important; }
+      .muted { color: var(--muted); }
+      .small { font-size: .92rem; }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1rem;
+        box-shadow: var(--shadow);
+        margin-bottom: 1rem;
+      }
+      label.field-label, .field-label {
+        display: block;
+        font-weight: 700;
+        margin: 0 0 .45rem;
+      }
+      .field { margin-bottom: 1.25rem; }
+      input[type="text"] {
+        width: 100%;
+        font: inherit;
+        font-size: 1.1rem;
+        padding: .7rem .8rem;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        min-height: 3rem;
+      }
+      input[type="text"]:focus { outline: 3px solid var(--accent-soft); border-color: var(--accent); }
+      input.code-input {
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: .35em;
+        text-align: center;
+      }
+      .code-line {
+        display: inline-block;
+        font-weight: 700;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: .15rem .7rem;
+        font-size: .95rem;
+      }
+      .code-line b { letter-spacing: .12em; }
+
+      .seg { display: flex; flex-wrap: wrap; gap: .5rem; }
+      .seg button {
+        flex: 1 1 2.9rem;
+        min-height: 3rem;
+        font: inherit;
+        font-weight: 700;
+        font-size: 1.05rem;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .seg button.selected {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      .btn {
+        display: block;
+        width: 100%;
+        min-height: 3.2rem;
+        font: inherit;
+        font-size: 1.1rem;
+        font-weight: 700;
+        border-radius: 10px;
+        border: 1.5px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+        padding: .7rem 1rem;
+      }
+      .btn:active { background: var(--accent-strong); }
+      .btn.ghost {
+        background: var(--surface);
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .btn.ghost:active { background: var(--surface-2); }
+      .btn.gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+      .btn:disabled { opacity: .45; cursor: default; }
+      .btn + .btn { margin-top: .6rem; }
+
+      .matchline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .3rem .9rem;
+        align-items: baseline;
+        margin-bottom: .8rem;
+      }
+      .matchline .game-no { font-family: Georgia, serif; font-size: 1.3rem; font-weight: 700; }
+      .dealer-tag {
+        font-weight: 700;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: .15rem .7rem;
+        font-size: .95rem;
+      }
+      .dealer-tag.you { background: var(--accent-soft); border-color: var(--accent); }
+
+      .counts { display: flex; gap: 1.2rem; margin: .2rem 0 .7rem; font-size: .98rem; }
+      .counts b { font-size: 1.15rem; }
+
+      .hand { display: flex; flex-wrap: wrap; gap: .5rem; }
+      .card {
+        width: 3.5rem;
+        height: 4.8rem;
+        border-radius: 9px;
+        background: var(--card-face);
+        color: var(--card-ink);
+        border: 1.5px solid #b9bdb4;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1.05;
+      }
+      .card .rank { font-size: 1.35rem; }
+      .card .suit { font-size: 1.3rem; }
+      .card.red { color: var(--red); }
+      .card.picked {
+        outline: 3px solid var(--accent);
+        outline-offset: 1px;
+        transform: translateY(-5px);
+        background: var(--accent-soft);
+      }
+      .card.match {
+        outline: 3px solid var(--gold);
+        outline-offset: 1px;
+        animation: pulse 1.1s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(176, 125, 16, .45); }
+        50% { box-shadow: 0 0 0 7px rgba(176, 125, 16, 0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card.match { animation: none; }
+        .card.picked { transform: none; }
+      }
+
+      .flip-area { display: flex; gap: 1rem; align-items: center; }
+      .bigcard {
+        width: 5.6rem;
+        height: 7.8rem;
+        flex: 0 0 auto;
+        border-radius: 11px;
+        background: var(--card-face);
+        color: var(--card-ink);
+        border: 1.5px solid #b9bdb4;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        line-height: 1.05;
+      }
+      .bigcard .rank { font-size: 2.3rem; }
+      .bigcard .suit { font-size: 2.2rem; }
+      .bigcard.red { color: var(--red); }
+      .bigcard.empty {
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: .95rem;
+        font-weight: 600;
+        text-align: center;
+        padding: .5rem;
+      }
+      .flip-side { flex: 1 1 auto; min-width: 8rem; }
+      .flip-side .btn { margin-bottom: .5rem; }
+
+      .called-row { display: flex; gap: .5rem; }
+      .called-row button {
+        flex: 1 1 0;
+        min-height: 3.2rem;
+        font: inherit;
+        font-weight: 800;
+        font-size: 1.15rem;
+        border-radius: 10px;
+        border: 1.5px solid var(--gold);
+        background: var(--gold-soft);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .called-row button:disabled { opacity: .45; cursor: default; }
+
+      .pass-banner {
+        background: var(--gold-soft);
+        border: 1.5px solid var(--gold);
+        border-radius: 12px;
+        padding: .8rem 1rem;
+        margin-bottom: 1rem;
+        font-weight: 700;
+      }
+      .picker-suit { margin-bottom: .8rem; }
+      .picker-suit .suit-name { font-weight: 800; font-size: 1.05rem; margin-bottom: .35rem; }
+      .picker-suit .suit-name.red { color: var(--red); }
+      .picker-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+      .pick {
+        min-height: 2.9rem;
+        font: inherit;
+        font-weight: 700;
+        font-size: 1rem;
+        border-radius: 8px;
+        border: 1.5px solid #b9bdb4;
+        background: var(--card-face);
+        color: var(--card-ink);
+        cursor: pointer;
+        padding: .2rem 0;
+      }
+      .pick.red { color: var(--red); }
+      .pick.off { opacity: .3; cursor: default; }
+      .pick.added { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+      .end-banner {
+        border-radius: 14px;
+        padding: 1.4rem 1rem;
+        text-align: center;
+        margin-bottom: 1rem;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+      }
+      .end-banner.win { background: var(--accent-soft); border-color: var(--accent); }
+      .end-banner .big { font-family: Georgia, serif; font-size: 2rem; font-weight: 700; margin: .2rem 0; }
+      .end-banner .huge { font-size: 4.2rem; font-weight: 800; line-height: 1.1; }
+      .footer-row { margin-top: 1.2rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ============ SETUP ============ -->
+      <section id="setupView">
+        <h1>Your seat at the table</h1>
+        <p class="muted small" style="margin:.35rem 0 0;">Your game is saved on this phone automatically — closing the page won't lose it.</p>
+        <p class="muted" style="margin:.4rem 0 1.2rem;">Type in the game code the dealer gives you — the same code deals the same hand on every phone, so your hand matches the dealer's game.</p>
+
+        <div class="field">
+          <label class="field-label" for="nameInput">Your name</label>
+          <input type="text" id="nameInput" autocomplete="off" placeholder="Your name" />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="codeInput">Game code</label>
+          <input type="text" id="codeInput" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="5 digits" aria-describedby="codeHint" />
+          <p class="muted small" id="codeHint" style="margin:.5rem 0 0;">The dealer reads out a 5-digit code for each game. Every phone that enters it gets the same deal.</p>
+        </div>
+
+        <div class="field">
+          <span class="field-label" id="countLabel">How many players in the game?</span>
+          <div class="seg" id="countSeg" role="group" aria-labelledby="countLabel"></div>
+          <p class="muted small" id="dealNote" style="margin:.5rem 0 0;"></p>
+        </div>
+
+        <div class="field">
+          <span class="field-label" id="seatLabel">Your seat</span>
+          <div class="seg" id="seatSeg" role="group" aria-labelledby="seatLabel"></div>
+          <p class="muted small" style="margin:.5rem 0 0;">Player 1 deals the first game. The deal moves left each game.</p>
+        </div>
+
+        <button class="btn" id="dealBtn" type="button" disabled>Deal my hand</button>
+      </section>
+
+      <!-- ============ NEXT GAME — NEW CODE ============ -->
+      <section id="dealView" class="hidden">
+        <div class="matchline">
+          <span class="game-no" id="dealGameNo"></span>
+        </div>
+        <p class="muted" id="dealSummary" style="margin:0 0 1.2rem;"></p>
+
+        <div class="field">
+          <label class="field-label" for="dealCodeInput">Game code for this game</label>
+          <input type="text" id="dealCodeInput" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="5 digits" />
+          <p class="muted small" style="margin:.5rem 0 0;">Each game has a new code — the dealer reads out a fresh one.</p>
+        </div>
+
+        <button class="btn" id="dealNextBtn" type="button" disabled>Deal my hand</button>
+        <div class="footer-row">
+          <button class="btn ghost" id="dealChangeSetupBtn" type="button">Change setup</button>
+        </div>
+      </section>
+
+      <!-- ============ GAME ============ -->
+      <section id="gameView" class="hidden">
+        <div id="gameRoot"></div>
+      </section>
+
+    </div>
+
+    <script>
+      "use strict";
+
+      // ---- Shared game-code algorithm — IDENTICAL in the dealer and player
+      // programs, character for character. Do not change: the same code must
+      // deal the same hands and flip in the same order on every phone.
+      var SUITS = ['♠','♥','♦','♣'];
+      function rngFromSeed(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+      function shuffled(deck,seed){var r=rngFromSeed(seed);var d=deck.slice();for(var i=d.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=d[i];d[i]=d[j];d[j]=t;}return d;}
+      function smallDeck(){var d=[];for(var s=0;s<4;s++)for(var r=1;r<=10;r++)d.push({rank:r,suit:SUITS[s]});return d;}
+      function bigDeck(){var d=[];for(var s=0;s<4;s++)for(var r=1;r<=13;r++)d.push({rank:r,suit:SUITS[s]});return d;}
+      function dealHands(code,count){var d=shuffled(smallDeck(),code);var per=Math.floor(40/count);var hands=[];for(var p=0;p<count;p++)hands.push([]);for(var i=0;i<per*count;i++)hands[i%count].push(d[i]);return{hands:hands,leftovers:d.slice(per*count)};}
+      function flipDeckFor(code){return shuffled(bigDeck(),code+100000);}
+
+      // The whole game state — one serializable object.
+      var S = {
+        screen: "setup",          // "setup" | "deal" | "game"
+        playerName: "",
+        playerCount: 4,
+        seat: 1,                  // 1..playerCount
+        gameCode: null,           // 5-digit code of the game being played
+        matchNum: 1,
+        gameNum: 1,               // 1..playerCount
+        hand: [],                 // [{rank:1..10, suit:"♠"}]
+        discards: [],             // cards this player has discarded out of the game
+        flipDeck: [],             // [{rank:1..13, suit}] full 52, only used when dealing
+        flipped: null,            // last flipped card or null
+        passMode: null,           // null | {count, step, picked:[key], passed:[key], added:[key]}
+        result: null              // null | "win" | "other"
+      };
+
+      function keyOf(c) { return c.rank + c.suit; }
+      function rankLabel(r) {
+        if (r === 1) return "A";
+        if (r === 11) return "J";
+        if (r === 12) return "Q";
+        if (r === 13) return "K";
+        return String(r);
+      }
+      function rankName(r) {
+        if (r === 11) return "Jack";
+        if (r === 12) return "Queen";
+        if (r === 13) return "King";
+        return rankLabel(r);
+      }
+      function isRed(suit) { return suit === "♥" || suit === "♦"; }
+      function sortHand() {
+        var order = { "♠": 0, "♥": 1, "♦": 2, "♣": 3 };
+        S.hand.sort(function (a, b) {
+          if (order[a.suit] !== order[b.suit]) return order[a.suit] - order[b.suit];
+          return a.rank - b.rank;
+        });
+      }
+      function handSize() { return Math.floor(40 / S.playerCount); }
+      function dealerSeat() { return ((S.gameNum - 1) % S.playerCount) + 1; }
+      function isDealer() { return dealerSeat() === S.seat; }
+      /* ---------- dealing ---------- */
+      // A code is valid only as exactly 5 digits; returns the number or null.
+      function parseCode(str) {
+        var t = String(str == null ? "" : str).trim();
+        if (!/^\d{5}$/.test(t)) return null;
+        return parseInt(t, 10);
+      }
+      function dealNewGame(code) {
+        S.gameCode = code;
+        // Same code + same player count = the same hands on every phone.
+        // This player gets the hand for their seat; leftovers are not dealt.
+        var dealt = dealHands(code, S.playerCount);
+        S.hand = dealt.hands[S.seat - 1].slice();
+        sortHand();
+        S.discards = [];
+        // Same code = the same flip order the dealer program flips.
+        S.flipDeck = flipDeckFor(code);
+        S.flipped = null;
+        S.passMode = null;
+        S.result = null;
+      }
+      function startMatch(code) {
+        S.matchNum = 1;
+        S.gameNum = 1;
+        dealNewGame(code);
+        S.screen = "game";
+        showScreen();
+        renderGame();
+      }
+      function dealNextGame(code) {
+        dealNewGame(code);
+        S.screen = "game";
+        showScreen();
+        renderGame();
+      }
+      function nextGame() {
+        // Each game has a NEW code: advance the match, then ask for the
+        // next game's code on the deal screen (name/count/seat are kept).
+        if (S.gameNum >= S.playerCount) {
+          S.matchNum += 1;
+          S.gameNum = 1;
+        } else {
+          S.gameNum += 1;
+        }
+        S.gameCode = null;
+        S.passMode = null;
+        S.result = null;
+        S.screen = "deal";
+        showScreen();
+        syncDeal();
+      }
+
+      /* ---------- game actions ---------- */
+      function startPass(count) {
+        S.passMode = { count: count, step: 1, picked: [], passed: [], added: [] };
+        renderGame();
+      }
+      function doFlip() {
+        if (S.passMode || S.result || !S.flipDeck.length) return;
+        S.flipped = S.flipDeck.pop();
+        if (S.flipped.rank >= 11) {
+          startPass(S.flipped.rank - 10);
+          return;
+        }
+        renderGame();
+      }
+      function discardCard(k) {
+        var idx = -1;
+        for (var i = 0; i < S.hand.length; i++) {
+          if (keyOf(S.hand[i]) === k) { idx = i; break; }
+        }
+        if (idx < 0) return;
+        var c = S.hand.splice(idx, 1)[0];
+        S.discards.push(c);
+        if (S.hand.length === 0) {
+          S.result = "win";
+        }
+        renderGame();
+      }
+      function putBackLastCard() {
+        if (S.passMode) return;
+        if (S.result === "other") return;
+        if (!S.discards.length) return;
+        var c = S.discards.pop();
+        S.hand.push(c);
+        sortHand();
+        if (S.result === "win") S.result = null;
+        renderGame();
+      }
+      function onHandCard(k) {
+        if (S.result) return;
+        if (S.passMode) {
+          if (S.passMode.step !== 1) return;
+          var p = S.passMode.picked.indexOf(k);
+          if (p >= 0) {
+            S.passMode.picked.splice(p, 1);
+          } else {
+            var req = Math.min(S.passMode.count, S.hand.length);
+            if (S.passMode.picked.length >= req) return;
+            S.passMode.picked.push(k);
+          }
+          renderGame();
+          return;
+        }
+        if (isDealer()) {
+          // Only the card matching the current flip can be discarded.
+          if (S.flipped && S.flipped.rank <= 10 && keyOf(S.flipped) === k) {
+            discardCard(k);
+          }
+          return;
+        }
+        // Not the dealer: the dealer calls the flips out loud — tap the called card to discard it.
+        discardCard(k);
+      }
+      function confirmPass() {
+        var pm = S.passMode;
+        if (!pm || pm.step !== 1) return;
+        var req = Math.min(pm.count, S.hand.length);
+        if (pm.picked.length !== req) return;
+        pm.passed = pm.picked.slice();
+        S.hand = S.hand.filter(function (c) { return pm.picked.indexOf(keyOf(c)) < 0; });
+        pm.picked = [];
+        pm.step = 2;
+        renderGame();
+      }
+      function onPickerCard(k, rank, suit) {
+        var pm = S.passMode;
+        if (!pm || pm.step !== 2) return;
+        var ai = pm.added.indexOf(k);
+        if (ai >= 0) {
+          // Un-add: take it back out of the hand.
+          pm.added.splice(ai, 1);
+          S.hand = S.hand.filter(function (c) { return keyOf(c) !== k; });
+          renderGame();
+          return;
+        }
+        if (pm.added.length >= pm.count) return;
+        if (S.hand.some(function (c) { return keyOf(c) === k; })) return;
+        if (S.discards.some(function (c) { return keyOf(c) === k; })) return;
+        if (pm.passed.indexOf(k) >= 0) return;
+        S.hand.push({ rank: rank, suit: suit });
+        pm.added.push(k);
+        renderGame();
+      }
+      function finishPass() {
+        if (!S.passMode) return;
+        S.passMode = null;
+        sortHand();
+        if (S.hand.length === 0) S.result = "win";
+        renderGame();
+      }
+      function otherWon() {
+        if (S.passMode || S.result) return;
+        S.result = "other";
+        renderGame();
+      }
+      function changeSetup() {
+        // Back to the full setup: editing name/count/seat starts a new match.
+        S.screen = "setup";
+        S.passMode = null;
+        S.result = null;
+        S.gameCode = null;
+        S.matchNum = 1;
+        S.gameNum = 1;
+        codeInput.value = "";
+        dealBtn.disabled = true;
+        showScreen();
+        syncSetup();
+      }
+
+      /* ---------- rendering ---------- */
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      function cardChip(c, extraClass, action) {
+        var k = keyOf(c);
+        return '<button type="button" class="card' + (isRed(c.suit) ? " red" : "") +
+          (extraClass ? " " + extraClass : "") + '" data-action="' + action + '" data-key="' + k +
+          '" data-rank="' + c.rank + '" data-suit="' + c.suit + '" aria-label="' +
+          esc(rankName(c.rank) + " of " + c.suit) + '">' +
+          '<span class="rank">' + rankLabel(c.rank) + '</span>' +
+          '<span class="suit">' + c.suit + '</span></button>';
+      }
+
+      function renderGame() {
+        var root = document.getElementById("gameRoot");
+        var dealer = isDealer();
+        var ds = dealerSeat();
+        var myName = S.playerName.trim();
+        var html = "";
+
+        // Header
+        html += '<div class="matchline">' +
+          '<span class="game-no">Match ' + S.matchNum + ' · Game ' + S.gameNum + ' of ' + S.playerCount + '</span>' +
+          (dealer
+            ? '<span class="dealer-tag you">Dealer: You</span>'
+            : '<span class="dealer-tag">Dealer: Player ' + ds + '</span>') +
+          '</div>';
+        html += '<p class="muted small" style="margin:0 0 1rem;">You are ' +
+          (myName ? '<b>' + esc(myName) + '</b> · ' : '') + 'Player ' + S.seat + '</p>';
+        if (S.gameCode !== null) {
+          html += '<p style="margin:-.5rem 0 1rem;"><span class="code-line">Game code: <b>' +
+            String(S.gameCode).padStart(5, "0") + '</b></span></p>';
+        }
+
+        // End banner
+        if (S.result === "win") {
+          html += '<div class="end-banner win"><div class="big">🏆 You win!</div>' +
+            '<p style="margin:.3rem 0 0;">You emptied your hand.</p></div>';
+          if (S.discards.length) {
+            html += '<button type="button" class="btn ghost" data-action="put-back" style="margin-bottom:.6rem;">Put back last card</button>' +
+              '<p class="muted small" style="text-align:center;margin:0 0 1rem;">Tapped the wrong card? Put it back and keep playing.</p>';
+          }
+          html += endButtons();
+          root.innerHTML = html;
+          return;
+        }
+        if (S.result === "other") {
+          html += '<div class="end-banner"><p class="muted" style="margin:0;">Another player won this game.</p>' +
+            '<p style="margin:.4rem 0 0;">Cards left:</p><div class="huge">' + S.hand.length + '</div>' +
+            '<p class="muted" style="margin:0;">Read this number to the dealer for the tally.</p></div>';
+          html += endButtons();
+          // Show the cards left as well
+          html += '<div class="panel"><h2 style="margin-bottom:.6rem;">Your cards left</h2><div class="hand">' +
+            S.hand.map(function (c) { return cardChip(c, "", "none"); }).join("") + '</div></div>';
+          root.innerHTML = html;
+          return;
+        }
+
+        // Pass banner
+        if (S.passMode) {
+          var pm = S.passMode;
+          var req = Math.min(pm.count, S.hand.length);
+          html += '<div class="pass-banner">' +
+            (pm.step === 1
+              ? 'Pass ' + pm.count + (pm.count === 1 ? ' card' : ' cards') + ' to the player on your left — tap the cards to pass. ' +
+                '<span style="white-space:nowrap;">' + pm.picked.length + ' of ' + req + ' picked</span>'
+              : 'You passed ' + pm.passed.length + (pm.passed.length === 1 ? ' card' : ' cards') +
+                '. Now tap the cards you received from the player on your right. ' +
+                '<span style="white-space:nowrap;">Added: ' + pm.added.length + ' of up to ' + pm.count + '</span>') +
+            '</div>';
+        }
+
+        // Flip panel (dealer only)
+        if (dealer) {
+          html += '<div class="panel"><h2 style="margin-bottom:.7rem;">Dealer&rsquo;s flip deck</h2><div class="flip-area">';
+          if (S.flipped) {
+            html += '<div class="bigcard' + (isRed(S.flipped.suit) ? " red" : "") + '">' +
+              '<span class="rank">' + rankLabel(S.flipped.rank) + '</span>' +
+              '<span class="suit">' + S.flipped.suit + '</span></div>';
+          } else {
+            html += '<div class="bigcard empty">No card flipped yet</div>';
+          }
+          html += '<div class="flip-side">' +
+            '<button type="button" class="btn" data-action="flip"' +
+            (S.passMode || !S.flipDeck.length ? ' disabled' : '') + '>Flip a card</button>' +
+            '<div class="muted">Cards left in flip deck: <b>' + S.flipDeck.length + '</b></div>';
+          if (S.flipped && !S.passMode) {
+            if (S.flipped.rank >= 11) {
+              html += '<div style="margin-top:.4rem;">You flipped the ' + rankName(S.flipped.rank) + ' — everyone passes ' + (S.flipped.rank - 10) + '.</div>';
+            } else if (S.hand.some(function (c) { return keyOf(c) === keyOf(S.flipped); })) {
+              html += '<div style="margin-top:.4rem;"><b>You have that card</b> — tap it in your hand to discard it.</div>';
+            } else {
+              html += '<div class="muted" style="margin-top:.4rem;">You don&rsquo;t have that card. Flip again.</div>';
+            }
+          }
+          html += '</div></div></div>';
+        } else if (!S.passMode) {
+          // Dealer-called face cards (only when not the dealer, and not mid-pass)
+          html += '<div class="panel"><h2 style="margin-bottom:.3rem;">Dealer called:</h2>' +
+            '<p class="muted small" style="margin:0 0 .7rem;">If the dealer flips a face card, tap it here to start passing.</p>' +
+            '<div class="called-row">' +
+            '<button type="button" data-action="called" data-count="1">Jack</button>' +
+            '<button type="button" data-action="called" data-count="2">Queen</button>' +
+            '<button type="button" data-action="called" data-count="3">King</button>' +
+            '</div></div>';
+        }
+
+        // Pass step 2 picker
+        if (S.passMode && S.passMode.step === 2) {
+          var pm2 = S.passMode;
+          var handKeys = {}, discKeys = {}, passedKeys = {}, addedKeys = {};
+          S.hand.forEach(function (c) { handKeys[keyOf(c)] = true; });
+          S.discards.forEach(function (c) { discKeys[keyOf(c)] = true; });
+          pm2.passed.forEach(function (k) { passedKeys[k] = true; });
+          pm2.added.forEach(function (k) { addedKeys[k] = true; });
+          html += '<div class="panel"><h2 style="margin-bottom:.7rem;">Cards you received</h2>';
+          SUITS.forEach(function (suit) {
+            var red = isRed(suit);
+            html += '<div class="picker-suit"><div class="suit-name' + (red ? " red" : "") + '">' + suit + '</div><div class="picker-grid">';
+            for (var r = 1; r <= 10; r++) {
+              var c = { rank: r, suit: suit };
+              var k = keyOf(c);
+              var isAdded = !!addedKeys[k];
+              var off = !isAdded && (handKeys[k] || discKeys[k] || passedKeys[k] || pm2.added.length >= pm2.count);
+              html += '<button type="button" class="pick' + (red ? " red" : "") +
+                (isAdded ? " added" : "") + (off ? " off" : "") + '" data-action="pick" data-key="' + k +
+                '" data-rank="' + r + '" data-suit="' + suit + '"' + (off ? ' disabled' : '') + '>' +
+                rankLabel(r) + suit + '</button>';
+            }
+            html += '</div></div>';
+          });
+          html += '<p class="muted small">Cards already in your hand or discarded are greyed out — they can&rsquo;t be passed to you.</p>' +
+            '<button type="button" class="btn" data-action="pass-done">Done</button></div>';
+        }
+
+        // Your hand
+        html += '<div class="panel"><h2>Your hand</h2>' +
+          '<div class="counts"><span>Cards in hand: <b>' + S.hand.length + '</b></span>' +
+          '<span>Discarded: <b>' + S.discards.length + '</b></span></div>' +
+          '<button type="button" class="btn ghost" data-action="put-back"' +
+          (S.discards.length && !S.passMode ? '' : ' disabled') +
+          ' style="margin-bottom:.7rem;">Put back last card</button>';
+        if (S.hand.length) {
+          html += '<div class="hand">' + S.hand.map(function (c) {
+            var cls = "";
+            if (S.passMode && S.passMode.step === 1 && S.passMode.picked.indexOf(keyOf(c)) >= 0) cls = "picked";
+            if (!S.passMode && dealer && S.flipped && S.flipped.rank <= 10 && keyOf(c) === keyOf(S.flipped)) cls = "match";
+            return cardChip(c, cls, "hand");
+          }).join("") + '</div>';
+        } else {
+          html += '<p class="muted">No cards.</p>';
+        }
+        if (S.passMode && S.passMode.step === 1) {
+          var reqNow = Math.min(S.passMode.count, S.hand.length);
+          html += '<button type="button" class="btn gold" style="margin-top:.9rem;" data-action="pass-confirm"' +
+            (S.passMode.picked.length === reqNow ? '' : ' disabled') + '>Pass these cards</button>';
+          if (S.hand.length < S.passMode.count) {
+            html += '<p class="muted small" style="margin:.5rem 0 0;">You have fewer cards than the pass — pick all of them.</p>';
+          }
+        } else if (!S.passMode && !dealer) {
+          html += '<p class="muted small" style="margin:.7rem 0 0;">When the dealer calls a card you hold, tap it here to discard it.</p>';
+        }
+        html += '</div>';
+
+        // Other-won + setup
+        html += '<button type="button" class="btn ghost" data-action="other-won"' +
+          (S.passMode ? ' disabled' : '') + '>Another player won</button>';
+        html += '<div class="footer-row"><button type="button" class="btn ghost" data-action="change-setup">New game / change setup</button></div>';
+
+        root.innerHTML = html;
+      }
+
+      function endButtons() {
+        var last = S.gameNum >= S.playerCount;
+        return '<button type="button" class="btn" data-action="next-game">' +
+          (last ? 'New match' : 'Next game') + '</button>' +
+          '<div class="footer-row"><button type="button" class="btn ghost" data-action="change-setup">New game / change setup</button></div>' +
+          (last ? '<p class="muted small" style="text-align:center;margin:.6rem 0 0;">That was the last game of the match — everyone has dealt once.</p>' : '');
+      }
+
+      /* ---------- setup & deal screens ---------- */
+      var nameInput = document.getElementById("nameInput");
+      var codeInput = document.getElementById("codeInput");
+      var dealBtn = document.getElementById("dealBtn");
+      var countSeg = document.getElementById("countSeg");
+      var seatSeg = document.getElementById("seatSeg");
+      var dealNote = document.getElementById("dealNote");
+      var dealCodeInput = document.getElementById("dealCodeInput");
+      var dealNextBtn = document.getElementById("dealNextBtn");
+
+      nameInput.addEventListener("input", function () {
+        // Update state only — never rebuild the input being typed in.
+        S.playerName = nameInput.value;
+      });
+
+      // Code fields accept digits only; the Deal button stays disabled
+      // until a full 5-digit code is in. Typing never rebuilds the field.
+      function wireCodeField(input, btn) {
+        input.addEventListener("input", function () {
+          var digits = input.value.replace(/\D/g, "").slice(0, 5);
+          if (input.value !== digits) input.value = digits;
+          btn.disabled = parseCode(digits) === null;
+        });
+      }
+      wireCodeField(codeInput, dealBtn);
+      wireCodeField(dealCodeInput, dealNextBtn);
+
+      function syncSetup() {
+        if (nameInput.value !== S.playerName) nameInput.value = S.playerName;
+        // Count buttons 2..8
+        var ch = "";
+        for (var n = 2; n <= 8; n++) {
+          ch += '<button type="button" data-count="' + n + '"' +
+            (n === S.playerCount ? ' class="selected"' : '') +
+            ' aria-pressed="' + (n === S.playerCount) + '">' + n + '</button>';
+        }
+        countSeg.innerHTML = ch;
+        dealNote.textContent = "You will be dealt " + handSize() + " cards.";
+        // Seat buttons 1..N
+        if (S.seat > S.playerCount) S.seat = S.playerCount;
+        var sh = "";
+        for (var sIdx = 1; sIdx <= S.playerCount; sIdx++) {
+          sh += '<button type="button" data-seat="' + sIdx + '"' +
+            (sIdx === S.seat ? ' class="selected"' : '') +
+            ' aria-pressed="' + (sIdx === S.seat) + '">Player ' + sIdx + '</button>';
+        }
+        seatSeg.innerHTML = sh;
+      }
+      countSeg.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-count]");
+        if (!b) return;
+        S.playerCount = parseInt(b.getAttribute("data-count"), 10);
+        if (S.seat > S.playerCount) S.seat = S.playerCount;
+        syncSetup();
+      });
+      seatSeg.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-seat]");
+        if (!b) return;
+        S.seat = parseInt(b.getAttribute("data-seat"), 10);
+        syncSetup();
+      });
+      dealBtn.addEventListener("click", function () {
+        var code = parseCode(codeInput.value);
+        if (code === null) return;
+        S.playerName = nameInput.value;
+        startMatch(code);
+      });
+      dealNextBtn.addEventListener("click", function () {
+        var code = parseCode(dealCodeInput.value);
+        if (code === null) return;
+        dealNextGame(code);
+      });
+      document.getElementById("dealChangeSetupBtn").addEventListener("click", function () {
+        changeSetup();
+      });
+
+      // The between-games deal screen: match position + who is playing,
+      // with the code field empty and ready for the new game's code.
+      function syncDeal() {
+        document.getElementById("dealGameNo").textContent =
+          "Match " + S.matchNum + " · Game " + S.gameNum + " of " + S.playerCount;
+        var myName = S.playerName.trim();
+        document.getElementById("dealSummary").textContent =
+          "You are " + (myName ? myName + " · " : "") + "Player " + S.seat +
+          " of " + S.playerCount + ". " +
+          (dealerSeat() === S.seat
+            ? "You deal this game."
+            : "Player " + dealerSeat() + " deals this game.");
+        dealCodeInput.value = "";
+        dealNextBtn.disabled = true;
+      }
+
+      function showScreen() {
+        document.getElementById("setupView").classList.toggle("hidden", S.screen !== "setup");
+        document.getElementById("dealView").classList.toggle("hidden", S.screen !== "deal");
+        document.getElementById("gameView").classList.toggle("hidden", S.screen !== "game");
+      }
+
+      /* ---------- game view events (delegated) ---------- */
+      document.getElementById("gameRoot").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-action]");
+        if (!b || b.disabled) return;
+        var action = b.getAttribute("data-action");
+        var k = b.getAttribute("data-key");
+        if (action === "flip") doFlip();
+        else if (action === "put-back") putBackLastCard();
+        else if (action === "hand") onHandCard(k);
+        else if (action === "called") startPass(parseInt(b.getAttribute("data-count"), 10));
+        else if (action === "pass-confirm") confirmPass();
+        else if (action === "pick") onPickerCard(k, parseInt(b.getAttribute("data-rank"), 10), b.getAttribute("data-suit"));
+        else if (action === "pass-done") finishPass();
+        else if (action === "other-won") otherWon();
+        else if (action === "next-game") nextGame();
+        else if (action === "change-setup") changeSetup();
+      });
+
+      /* ---------- autosave (patched into the exported file) ---------- */
+      var SAVE_KEY = "briansGamePlayer.v1";
+      var TOP_KEYS = ["screen", "playerName", "playerCount", "seat", "gameCode",
+        "matchNum", "gameNum", "hand", "discards", "flipDeck", "flipped",
+        "passMode", "result", "setupCode", "dealCode"];
+      var draftSetup = "";
+      var draftDeal = "";
+
+      function saveGame() {
+        try {
+          var data = {
+            screen: S.screen,
+            playerName: S.playerName,
+            playerCount: S.playerCount,
+            seat: S.seat,
+            gameCode: S.gameCode,
+            matchNum: S.matchNum,
+            gameNum: S.gameNum,
+            hand: S.hand,
+            discards: S.discards,
+            flipDeck: S.flipDeck,
+            flipped: S.flipped,
+            passMode: S.passMode,
+            result: S.result,
+            setupCode: codeInput.value,
+            dealCode: dealCodeInput.value
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        } catch (e) { /* storage unavailable — play on without saving */ }
+      }
+
+      function keySetEq(obj, keys) {
+        var ks = Object.keys(obj);
+        if (ks.length !== keys.length) return false;
+        for (var i = 0; i < keys.length; i++) {
+          if (!Object.prototype.hasOwnProperty.call(obj, keys[i])) return false;
+        }
+        return true;
+      }
+      function isCard(c, maxRank) {
+        if (!c || typeof c !== "object" || Array.isArray(c)) return false;
+        if (!keySetEq(c, ["rank", "suit"])) return false;
+        if (!Number.isInteger(c.rank) || c.rank < 1 || c.rank > maxRank) return false;
+        if (SUITS.indexOf(c.suit) < 0) return false;
+        return true;
+      }
+      function isCardArray(a, maxRank) {
+        if (!Array.isArray(a)) return false;
+        for (var i = 0; i < a.length; i++) {
+          if (!isCard(a[i], maxRank)) return false;
+        }
+        return true;
+      }
+      function validSave(d) {
+        if (!d || typeof d !== "object" || Array.isArray(d)) return false;
+        if (!keySetEq(d, TOP_KEYS)) return false;
+        if (["setup", "deal", "game"].indexOf(d.screen) < 0) return false;
+        if (typeof d.playerName !== "string") return false;
+        if (!Number.isInteger(d.playerCount) || d.playerCount < 2 || d.playerCount > 8) return false;
+        if (!Number.isInteger(d.seat) || d.seat < 1 || d.seat > d.playerCount) return false;
+        if (!(d.gameCode === null ||
+              (Number.isInteger(d.gameCode) && d.gameCode >= 10000 && d.gameCode <= 99999))) return false;
+        if (!Number.isInteger(d.matchNum) || d.matchNum < 1) return false;
+        if (!Number.isInteger(d.gameNum) || d.gameNum < 1 || d.gameNum > d.playerCount) return false;
+        if (!isCardArray(d.hand, 10) || !isCardArray(d.discards, 10)) return false;
+        if (!isCardArray(d.flipDeck, 13)) return false;
+        if (d.flipDeck.length > 52) return false;
+        if (!(d.flipped === null || isCard(d.flipped, 13))) return false;
+        if (!(d.result === null || d.result === "win" || d.result === "other")) return false;
+        if (typeof d.setupCode !== "string" || !/^\d{0,5}$/.test(d.setupCode)) return false;
+        if (typeof d.dealCode !== "string" || !/^\d{0,5}$/.test(d.dealCode)) return false;
+        // Hand and discards: every card unique, and the two piles disjoint.
+        var seen = {}, i, k;
+        var all = d.hand.concat(d.discards);
+        for (i = 0; i < all.length; i++) {
+          k = keyOf(all[i]);
+          if (seen[k]) return false;
+          seen[k] = true;
+        }
+        // Flip deck: cards unique, and the flipped card is not still in it.
+        var fseen = {};
+        for (i = 0; i < d.flipDeck.length; i++) {
+          k = keyOf(d.flipDeck[i]);
+          if (fseen[k]) return false;
+          fseen[k] = true;
+        }
+        if (d.flipped && fseen[keyOf(d.flipped)]) return false;
+        // The game code is set exactly while its game is on screen.
+        if (d.screen === "game" && d.gameCode === null) return false;
+        if (d.screen !== "game" && d.gameCode !== null) return false;
+        // A result only exists on the game screen; a win means an empty hand.
+        if (d.result !== null && d.screen !== "game") return false;
+        if (d.result === "win" && d.hand.length !== 0) return false;
+        // Pass mode, when active.
+        if (d.passMode !== null) {
+          var pm = d.passMode;
+          if (!pm || typeof pm !== "object" || Array.isArray(pm)) return false;
+          if (!keySetEq(pm, ["count", "step", "picked", "passed", "added"])) return false;
+          if (!Number.isInteger(pm.count) || pm.count < 1 || pm.count > 3) return false;
+          if (pm.step !== 1 && pm.step !== 2) return false;
+          if (d.screen !== "game" || d.result !== null) return false;
+          var arrs = [pm.picked, pm.passed, pm.added], a, b;
+          for (a = 0; a < 3; a++) {
+            if (!Array.isArray(arrs[a])) return false;
+            for (b = 0; b < arrs[a].length; b++) {
+              if (typeof arrs[a][b] !== "string" || !/^(10|[1-9])[♠♥♦♣]$/.test(arrs[a][b])) return false;
+            }
+          }
+          var pkeys = {};
+          for (a = 0; a < 3; a++) {
+            for (b = 0; b < arrs[a].length; b++) {
+              if (pkeys[arrs[a][b]]) return false;
+              pkeys[arrs[a][b]] = true;
+            }
+          }
+          var handKeys = {}, discKeys = {};
+          d.hand.forEach(function (c) { handKeys[keyOf(c)] = true; });
+          d.discards.forEach(function (c) { discKeys[keyOf(c)] = true; });
+          for (b = 0; b < pm.picked.length; b++) {
+            if (!handKeys[pm.picked[b]]) return false;
+          }
+          for (b = 0; b < pm.passed.length; b++) {
+            if (handKeys[pm.passed[b]] || discKeys[pm.passed[b]]) return false;
+          }
+          for (b = 0; b < pm.added.length; b++) {
+            if (!handKeys[pm.added[b]] || discKeys[pm.added[b]]) return false;
+          }
+          if (pm.step === 1 && (pm.passed.length || pm.added.length)) return false;
+          if (pm.step === 2 && pm.picked.length) return false;
+        }
+        return true;
+      }
+
+      function loadGame() {
+        var raw = null;
+        try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+        if (!raw) return false;
+        var d;
+        try { d = JSON.parse(raw); } catch (e) { return false; }
+        if (!validSave(d)) return false;
+        S.screen = d.screen;
+        S.playerName = d.playerName;
+        S.playerCount = d.playerCount;
+        S.seat = d.seat;
+        S.gameCode = d.gameCode;
+        S.matchNum = d.matchNum;
+        S.gameNum = d.gameNum;
+        S.hand = d.hand;
+        S.discards = d.discards;
+        S.flipDeck = d.flipDeck;
+        S.flipped = d.flipped;
+        S.passMode = d.passMode;
+        S.result = d.result;
+        draftSetup = d.setupCode;
+        draftDeal = d.dealCode;
+        return true;
+      }
+
+      var restoredSave = loadGame();
+
+      // Save after every state change: the render/sync functions below are
+      // the funnels every action flows through, and the text fields save
+      // straight from their input events (registered after the page's own
+      // handlers, so the state and field are already up to date).
+      var _renderGame = renderGame;
+      renderGame = function () { _renderGame(); saveGame(); };
+      var _syncSetup = syncSetup;
+      syncSetup = function () { _syncSetup(); saveGame(); };
+      var _syncDeal = syncDeal;
+      syncDeal = function () { _syncDeal(); saveGame(); };
+      var _showScreen = showScreen;
+      showScreen = function () { _showScreen(); saveGame(); };
+      var _changeSetup = changeSetup;
+      changeSetup = function () {
+        _changeSetup();
+        // Change setup abandons the between-games deal screen too.
+        dealCodeInput.value = "";
+        dealNextBtn.disabled = true;
+        saveGame();
+      };
+      nameInput.addEventListener("input", saveGame);
+      codeInput.addEventListener("input", saveGame);
+      dealCodeInput.addEventListener("input", saveGame);
+
+      syncSetup();
+      showScreen();
+      if (restoredSave) {
+        if (S.screen === "setup") {
+          codeInput.value = draftSetup;
+          dealBtn.disabled = parseCode(draftSetup) === null;
+        } else if (S.screen === "deal") {
+          codeInput.value = draftSetup;
+          syncDeal(); // clears the code field by design — restore the draft after it
+          dealCodeInput.value = draftDeal;
+          dealNextBtn.disabled = parseCode(draftDeal) === null;
+        } else if (S.screen === "game") {
+          // Both code fields are hidden here, but saveGame reads the drafts
+          // from them — put the saved drafts back so they survive the restore.
+          codeInput.value = draftSetup;
+          dealCodeInput.value = draftDeal;
+          renderGame();
+        }
+        saveGame();
+      }
+    </script>
+  </body>
+</html>
